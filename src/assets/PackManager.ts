@@ -23,6 +23,9 @@ export type AtlasImageSource = HTMLCanvasElement | HTMLImageElement;
 
 const IDB_NAME = 'krunked_cards_packs_v1';
 const IDB_STORE = 'files';
+// Dev-server-only endpoint (krunkedCustomPackDevPlugin in vite.config.ts,
+// `apply: 'serve'`). It does not exist in production builds, so every use must
+// stay behind `import.meta.env.DEV` — see probeLocalDevPack().
 const LOCAL_DEV_MANIFEST_URL = '/__krunked_custom_pack__/manifest.json';
 
 interface StoredPackRecord {
@@ -249,6 +252,11 @@ export class PackManager {
   }
 
   private async probeLocalDevPack(): Promise<boolean> {
+    // Production builds are served from a repo subpath (GitHub Pages
+    // /<repo-slug>/) with no dev middleware behind them; this root-absolute
+    // probe would escape the subpath and 404. Statically false in `vite build`,
+    // so the fetch below is dead-code-eliminated from the bundle.
+    if (!import.meta.env.DEV) return false;
     try {
       const resp = await fetch(LOCAL_DEV_MANIFEST_URL, { cache: 'no-cache' });
       if (!resp.ok) return false;
